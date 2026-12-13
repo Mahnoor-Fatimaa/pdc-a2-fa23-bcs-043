@@ -85,3 +85,6 @@ username/token (→ `DOCKERHUB_USER` / `DOCKERHUB_TOKEN`).
    * better → `model_version = build-$BUILD_NUMBER`, upload checkpoint dataset version, `docker build`,
      push `:latest` and `:build-$BUILD_NUMBER`, `docker rm -f` + `docker run -d --restart always -p 8000:8000`, **"model deployed"**
    * not better → **"model rejected"**, build succeeds, nothing changes.
+
+
+Webhook test: Jenkins automatic build verification.
