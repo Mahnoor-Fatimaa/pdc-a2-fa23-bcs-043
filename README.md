@@ -5,7 +5,7 @@ CSC334 Parallel and Distributed Computing, Assignment 2 — **FA23-BCS-043**
 | | |
 |---|---|
 | Model | ResNet-50 (ImageNet-pretrained) fine-tuned on Food-101, PyTorch, AMP, `DataParallel` on Kaggle **GPU T4 x2** |
-| Serving | FastAPI in Docker — Docker Hub `<dockerhub-user>/fa23-bcs-043-food101` (`:latest` + `:build-N`) |
+| Serving | FastAPI in Docker — Docker Hub `mahnoorrr/fa23-bcs-043-food101` (`:latest` + `:build-N`) |
 | CI/CD | Jenkins Freestyle job, GitHub webhook → Kaggle retrain → accuracy gate → Docker deploy |
 
 ## Repository layout
@@ -65,8 +65,8 @@ preprocessing as the test evaluation in `train.py`.
 
 ```bash
 cp <kaggle output>/model.pt <kaggle output>/metrics.json app/model/
-docker build -t <user>/fa23-bcs-043-food101:latest -t <user>/fa23-bcs-043-food101:build-0 .
-docker run -d --restart always --name food101-app -p 8000:8000 <user>/fa23-bcs-043-food101:latest
+docker build -t mahnoorrr/fa23-bcs-043-food101:latest -t mahnoorrr/fa23-bcs-043-food101:build-0 .
+docker run -d --restart always --name food101-app -p 8000:8000 mahnoorrr/fa23-bcs-043-food101:latest
 curl http://localhost:8000/accuracy
 curl -F image=@some_food.jpg http://localhost:8000/predict
 ```
@@ -86,5 +86,21 @@ username/token (→ `DOCKERHUB_USER` / `DOCKERHUB_TOKEN`).
      push `:latest` and `:build-$BUILD_NUMBER`, `docker rm -f` + `docker run -d --restart always -p 8000:8000`, **"model deployed"**
    * not better → **"model rejected"**, build succeeds, nothing changes.
 
+## Deployment
 
-Webhook test: Jenkins automatic build verification.
+| | |
+|---|---|
+| GitHub | https://github.com/Mahnoor-Fatimaa/pdc-a2-fa23-bcs-043 |
+| Jenkins job | http://3.26.180.103:8080/job/PDC-A2-FA23-BCS-043/ |
+| Web app | http://3.26.180.103:8000/accuracy |
+| Docker Hub | https://hub.docker.com/r/mahnoorrr/fa23-bcs-043-food101 |
+
+`jenkins/build.sh` starts with a preflight (Kaggle CLI, Docker daemon, Kaggle API login, Docker Hub login)
+that runs on every build, so a broken credential fails the build immediately.
+
+## Status (2026-12-13)
+
+* Jenkins job, webhook, credentials and preflight: working (build #4 passed the preflight).
+* First T4 x2 training run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`): submitted, still **queued on Kaggle**.
+  No trained model exists yet, so no image has been pushed and the app is not deployed. Accuracy, GPU
+  timings and speedup will be filled in from the real `metrics.json` once the run finishes.
