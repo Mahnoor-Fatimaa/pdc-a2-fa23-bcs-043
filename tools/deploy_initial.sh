@@ -7,7 +7,7 @@ set -euo pipefail
 KERNEL="${1:-mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043}"
 IMAGE="mahnoorrr/fa23-bcs-043-food101"
 CKPT_DS="mahnoorfatimaaa/food101-ckpt-fa23-bcs-043"
-EC2="ubuntu@ec2-3-26-180-103.ap-southeast-2.compute.amazonaws.com"
+EC2="ubuntu@52.64.113.117"          # Elastic IP of the Jenkins/app instance
 KEY="${KEY:-$HOME/Downloads/pdc-a2-key.pem}"
 OUT="kaggle_output/initial-$(echo "$KERNEL" | cut -d/ -f2)"
 say() { echo "[$(date '+%H:%M:%S')] $*"; }
@@ -36,6 +36,9 @@ say "deploying on EC2 port 8000"
 ssh -i "$KEY" "$EC2" "sudo docker pull -q $IMAGE:build-0 && (sudo docker rm -f food101-app 2>/dev/null || true) && \
   sudo docker run -d --restart always --name food101-app -p 8000:8000 $IMAGE:build-0"
 for _ in $(seq 1 60); do curl -fsS --max-time 5 http://52.64.113.117:8000/health >/dev/null 2>&1 && break; sleep 3; done
+curl -fsS --max-time 5 http://52.64.113.117:8000/health \
+    || { echo "app not reachable on 52.64.113.117:8000 (container logs: ssh ... sudo docker logs food101-app; check the security group allows TCP 8000)"; exit 1; }
+echo
 
 say "grader-style check against the deployed app"
 python tools/eval_predict.py http://52.64.113.117:8000 eval/sample200.txt eval/images

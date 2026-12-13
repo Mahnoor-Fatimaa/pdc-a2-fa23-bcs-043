@@ -79,6 +79,18 @@ say "Batch file: $BATCH_FILE  (name=$BATCH_NAME, ~$ROWS rows)"
 head -n 1 "$BATCH_FILE" | grep -q 'image_id' && head -n 1 "$BATCH_FILE" | grep -q 'label' \
     || die "$BATCH_FILE must have the columns image_id,label"
 
+# Guards before any upload or GPU run.
+# (a) Never push a new kernel version while a run is queued or running: the push would replace that run,
+#     and `kaggle kernels output` only ever returns the latest version.
+KST="$("$KAGGLE" kernels status "$KERNEL_ID" 2>&1 || true)"
+case "${KST,,}" in
+    *queued*|*running*|*new_script*)
+        die "Kaggle kernel $KERNEL_ID is busy ($KST); not starting another run. Rebuild when it has finished." ;;
+esac
+# (b) Retraining needs the first model in the checkpoint dataset; without it train.py stops on Kaggle,
+#     but only after waiting for a GPU.
+"$KAGGLE" datasets files "$KUSER/$CKPT_DS_SLUG" 2>/dev/null | grep -q 'model\.pt' \
+    || die "$KUSER/$CKPT_DS_SLUG has no model.pt yet: deploy the first model (tools/deploy_initial.sh) before retraining"
 
 dataset_meta() {   # dataset_meta <dir> <slug>
     printf '{"title": "%s", "id": "%s/%s", "licenses": [{"name": "CC0-1.0"}]}\n' "$2" "$KUSER" "$2" > "$1/dataset-metadata.json"

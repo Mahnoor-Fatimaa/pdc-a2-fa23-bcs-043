@@ -20,6 +20,9 @@ app/main.py                 FastAPI app: GET /accuracy, POST /predict
 app/model/                  model.pt + metrics.json are copied here before `docker build` (not in git)
 Dockerfile                  CPU-only PyTorch image serving the app on port 8000
 jenkins/build.sh            the Jenkins "Execute shell" build step
+tools/fetch_outputs.sh      download + validate the first Kaggle run (model.pt, metrics.json); no deploy
+tools/deploy_initial.sh     one-time build-0 deploy (checkpoint dataset, Docker Hub, EC2), only if validation passes
+tools/fetch_eval_images.py  download the 200 eval images; tools/eval_predict.py runs the grader-style check
 ```
 
 ## Split
@@ -100,7 +103,8 @@ that runs on every build, so a broken credential fails the build immediately.
 
 ## Status (2026-12-13)
 
-* Jenkins job, webhook, credentials and preflight: working (build #4 passed the preflight).
-* First T4 x2 training run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`): submitted, still **queued on Kaggle**.
+* Jenkins job, webhook (Elastic IP 52.64.113.117), credentials and preflight: working (builds #1–#6 passed).
+* First T4 x2 training run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`): queued for many hours, **running on
+  Kaggle since 2026-12-13 18:59 UTC**. While it runs, `jenkins/build.sh` refuses to push another kernel version.
   No trained model exists yet, so no image has been pushed and the app is not deployed. Accuracy, GPU
   timings and speedup will be filled in from the real `metrics.json` once the run finishes.
