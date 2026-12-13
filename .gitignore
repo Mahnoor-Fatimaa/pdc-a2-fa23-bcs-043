@@ -26,3 +26,9 @@ __pycache__/
 venv/
 .vscode/
 .idea/
+
+# Local evaluation data (Food-101 meta + 200 test images, downloaded from Kaggle)
+eval/food-101/
+eval/images/
+eval/*.txt
+eval/out/

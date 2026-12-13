@@ -105,6 +105,15 @@ dataset_meta "$TMP/batch" "$BATCH_DS_SLUG"
 say "+ kaggle datasets version -p <dir with $BATCH_NAME.csv> ($KUSER/$BATCH_DS_SLUG)"
 "$KAGGLE" datasets version -p "$TMP/batch" -m "$VERSION: $BATCH_NAME" -q
 wait_dataset_ready "$KUSER/$BATCH_DS_SLUG"
+# 'ready' can still describe the previous version for a moment: also wait until the new CSV is listed,
+# otherwise the kernel could mount the old version and stop with "<batch>.csv not in the batch dataset".
+for _ in $(seq 1 30); do
+    "$KAGGLE" datasets files "$KUSER/$BATCH_DS_SLUG" 2>/dev/null | grep -q "$BATCH_NAME.csv" && break
+    sleep 10
+done
+"$KAGGLE" datasets files "$KUSER/$BATCH_DS_SLUG" 2>/dev/null | grep -q "$BATCH_NAME.csv" \
+    || die "$BATCH_NAME.csv is not listed in $KUSER/$BATCH_DS_SLUG after 5 minutes"
+say "$BATCH_NAME.csv is listed in the latest version of $KUSER/$BATCH_DS_SLUG"
 
 # ---------------------------------------------------------------- (2) start retraining on Kaggle
 sed -i "s|KAGGLE_USERNAME|$KUSER|g" kaggle/kernel-metadata.json
