@@ -23,7 +23,8 @@ python tools/verify_outputs.py "$OUT"
 
 say "uploading model.pt + metrics.json as the first version of $CKPT_DS (needed by every Jenkins retrain)"
 T="$(mktemp -d)"; cp "$OUT/model.pt" "$OUT/metrics.json" kaggle/checkpoints/dataset-metadata.json "$T/"
-kaggle datasets version -p "$T" -m "build-0: first full T4 x2 run" -q
+# upload from inside the folder: on Windows the Kaggle CLI breaks on an absolute -p path (bad upload-cache name)
+(cd "$T" && kaggle datasets version -p . -m "build-0: first full T4 x2 run" -q)
 rm -rf "$T"
 
 say "docker build + push $IMAGE:build-0 and :latest"

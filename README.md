@@ -101,10 +101,16 @@ username/token (→ `DOCKERHUB_USER` / `DOCKERHUB_TOKEN`).
 `jenkins/build.sh` starts with a preflight (Kaggle CLI, Docker daemon, Kaggle API login, Docker Hub login)
 that runs on every build, so a broken credential fails the build immediately.
 
-## Status (2026-12-13)
+## Status (2026-12-13, 21:40 UTC)
 
-* Jenkins job, webhook (Elastic IP 52.64.113.117), credentials and preflight: working (builds #1–#6 passed).
-* First T4 x2 training run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`): queued for many hours, **running on
-  Kaggle since 2026-12-13 18:59 UTC**. While it runs, `jenkins/build.sh` refuses to push another kernel version.
-  No trained model exists yet, so no image has been pushed and the app is not deployed. Accuracy, GPU
-  timings and speedup will be filled in from the real `metrics.json` once the run finishes.
+* First T4 x2 run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`) COMPLETE: ResNet-50, 16 epochs on 70,700 images,
+  GPU count 2 (Tesla T4 x2), **top-1 accuracy 0.8377** on the 20,200 test.txt images, run time 137.1 min
+  (longer than the 30-90 min target: `DataParallel` on Kaggle's PCIe-only T4 pair scales poorly, see below).
+* Epoch time: 584.0 s on 1 GPU (epoch 1) vs 488.6 s mean on 2 GPUs (epochs 2-16) = **1.20x**. GPU-only benchmark
+  (random tensors): 384.9 img/s on 1 GPU vs 161.6 img/s on 2 GPUs (0.42x) - the per-step weight broadcast and
+  gradient reduction over PCIe cost more than the halved compute; real epochs still gain because data loading overlaps.
+* Checkpoint dataset `mahnoorfatimaaa/food101-ckpt-fa23-bcs-043`: model.pt + metrics.json (build-0).
+* Docker Hub: `:build-0` and `:latest` = `sha256:530b9cf05cb83a15d8c470a8e7257aa31199a2939df547c3b205b6c3252ccc12`.
+* EC2: container `food101-app` (restart always) on http://52.64.113.117:8000; grader-style check with 200 test.txt
+  images: /predict top-1 0.8150 vs reported 0.8377 (gap 2.3 pp) - PASS.
+* Jenkins: webhook + preflight working; the end-to-end batch retrain has not been run yet.
