@@ -31,6 +31,33 @@ json() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.arg
 TMP="$(mktemp -d)"
 cleanup() { git checkout -q -- kaggle/ 2>/dev/null || true; rm -rf "$TMP"; }
 trap cleanup EXIT
+# docker login writes into a throwaway config dir, so no token is ever stored in ~jenkins/.docker
+export DOCKER_CONFIG="$TMP/docker"
+mkdir -p "$DOCKER_CONFIG"
+
+# ---------------------------------------------------------------- (0) preflight (every build)
+# Fails fast if a tool or credential is broken, instead of after a 40-minute Kaggle run.
+say "Preflight: tools"
+for t in git python3 curl docker "$KAGGLE"; do
+    command -v "$t" >/dev/null 2>&1 || die "required command not found for $(id -un): $t"
+done
+"$KAGGLE" --version 2>&1 | tail -n 1
+docker version --format 'docker server {{.Server.Version}}' || die "$(id -un) cannot reach the Docker daemon"
+say "Preflight: credentials"
+[ -n "${KAGGLE_JSON:-}" ] && [ -f "$KAGGLE_JSON" ] || die "KAGGLE_JSON credential is not bound"
+[ -n "${DOCKERHUB_USER:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ] || die "DOCKERHUB_USER / DOCKERHUB_TOKEN credential is not bound"
+printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin >/dev/null 2>&1 \
+    || die "Docker Hub login failed for user $DOCKERHUB_USER (check the bound credential)"
+docker logout >/dev/null 2>&1 || true
+say "Docker Hub login OK (user $DOCKERHUB_USER)"
+export KAGGLE_CONFIG_DIR="$TMP/kaggle-cfg"
+mkdir -p "$KAGGLE_CONFIG_DIR"
+cp "$KAGGLE_JSON" "$KAGGLE_CONFIG_DIR/kaggle.json"
+chmod 600 "$KAGGLE_CONFIG_DIR/kaggle.json"
+KUSER="$(json "$KAGGLE_CONFIG_DIR/kaggle.json" username)"
+KERNEL_ID="$KUSER/$KERNEL_SLUG"
+say "Kaggle user: $KUSER"
+"$KAGGLE" kernels status "$KERNEL_ID" || die "Kaggle API check failed (kaggle kernels status $KERNEL_ID)"
 
 # ---------------------------------------------------------------- (1) find the new batch file
 say "Commit: $(git log -1 --format='%h %an: %s')"
@@ -52,15 +79,6 @@ say "Batch file: $BATCH_FILE  (name=$BATCH_NAME, ~$ROWS rows)"
 head -n 1 "$BATCH_FILE" | grep -q 'image_id' && head -n 1 "$BATCH_FILE" | grep -q 'label' \
     || die "$BATCH_FILE must have the columns image_id,label"
 
-# ---------------------------------------------------------------- Kaggle credentials
-[ -n "${KAGGLE_JSON:-}" ] && [ -f "$KAGGLE_JSON" ] || die "KAGGLE_JSON credential is not bound"
-export KAGGLE_CONFIG_DIR="$TMP/kaggle-cfg"
-mkdir -p "$KAGGLE_CONFIG_DIR"
-cp "$KAGGLE_JSON" "$KAGGLE_CONFIG_DIR/kaggle.json"
-chmod 600 "$KAGGLE_CONFIG_DIR/kaggle.json"
-KUSER="$(json "$KAGGLE_CONFIG_DIR/kaggle.json" username)"
-KERNEL_ID="$KUSER/$KERNEL_SLUG"
-say "Kaggle user: $KUSER  ($("$KAGGLE" --version 2>&1 | tail -n 1))"
 
 dataset_meta() {   # dataset_meta <dir> <slug>
     printf '{"title": "%s", "id": "%s/%s", "licenses": [{"name": "CC0-1.0"}]}\n' "$2" "$KUSER" "$2" > "$1/dataset-metadata.json"
