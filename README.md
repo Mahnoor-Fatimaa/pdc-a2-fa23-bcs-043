@@ -101,7 +101,7 @@ username/token (→ `DOCKERHUB_USER` / `DOCKERHUB_TOKEN`).
 `jenkins/build.sh` starts with a preflight (Kaggle CLI, Docker daemon, Kaggle API login, Docker Hub login)
 that runs on every build, so a broken credential fails the build immediately.
 
-## Status (2026-12-13, 21:40 UTC)
+## Status (2026-12-13, 22:45 UTC)
 
 * First T4 x2 run (`mahnoorfatimaaa/pdc-a2-train-fa23-bcs-043`) COMPLETE: ResNet-50, 16 epochs on 70,700 images,
   GPU count 2 (Tesla T4 x2), **top-1 accuracy 0.8377** on the 20,200 test.txt images, run time 137.1 min
@@ -113,4 +113,8 @@ that runs on every build, so a broken credential fails the build immediately.
 * Docker Hub: `:build-0` and `:latest` = `sha256:530b9cf05cb83a15d8c470a8e7257aa31199a2939df547c3b205b6c3252ccc12`.
 * EC2: container `food101-app` (restart always) on http://52.64.113.117:8000; grader-style check with 200 test.txt
   images: /predict top-1 0.8150 vs reported 0.8377 (gap 2.3 pp) - PASS.
-* Jenkins: webhook + preflight working; the end-to-end batch retrain has not been run yet.
+* Jenkins end-to-end test, build #9 (2026-12-13 22:12-22:38 UTC): push of `data/batch_test.csv` (1,000 rows from this
+  student's own train.txt) -> batch dataset version -> retrain kernel on T4 x2 (5 epochs on 31,000 images, 21.9 min)
+  -> new accuracy 0.8383 > served 0.8377 -> checkpoint uploaded, `:build-9` + `:latest`
+  (`sha256:28792f3c6256f0c3df39a0595cbd5c6c2390233c6a778cfbe0480fc1f2d21883`) pushed, container replaced -> **model deployed**.
+  The app now serves build-9 (200-image check: 0.8250, gap 1.3 pp). `:build-0` is unchanged on Docker Hub.
