@@ -1,0 +1,28 @@
+# Secrets -- never commit
+kaggle.json
+.kaggle/
+*.env
+.env
+
+# Generated split files (rebuild with: python split.py config/FA23-BCS-043.json <food-101 dir> .)
+/train.txt
+/test.txt
+
+# Trained model artifacts (they live in the Kaggle checkpoint dataset and the Docker image, not in git)
+*.pt
+*.pth
+app/model/*
+!app/model/.gitkeep
+kaggle_output/
+
+# Assignment handout and report drafts
+Assignment-2-PDC.pdf
+report/
+
+# Python / editor noise
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/

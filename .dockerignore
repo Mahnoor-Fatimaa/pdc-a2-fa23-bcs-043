@@ -1,0 +1,4 @@
+# Only the web app (code + packaged model/metrics) goes into the image.
+*
+!app/
+app/__pycache__/
