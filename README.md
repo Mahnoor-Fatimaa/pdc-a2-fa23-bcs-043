@@ -91,8 +91,8 @@ username/token (→ `DOCKERHUB_USER` / `DOCKERHUB_TOKEN`).
 | | |
 |---|---|
 | GitHub | https://github.com/Mahnoor-Fatimaa/pdc-a2-fa23-bcs-043 |
-| Jenkins job | http://3.26.180.103:8080/job/PDC-A2-FA23-BCS-043/ |
-| Web app | http://3.26.180.103:8000/accuracy |
+| Jenkins job | http://52.64.113.117:8080/job/PDC-A2-FA23-BCS-043/ |
+| Web app | http://52.64.113.117:8000/accuracy |
 | Docker Hub | https://hub.docker.com/r/mahnoorrr/fa23-bcs-043-food101 |
 
 `jenkins/build.sh` starts with a preflight (Kaggle CLI, Docker daemon, Kaggle API login, Docker Hub login)

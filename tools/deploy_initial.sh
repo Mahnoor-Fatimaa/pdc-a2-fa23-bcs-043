@@ -35,7 +35,7 @@ docker push "$IMAGE:latest"
 say "deploying on EC2 port 8000"
 ssh -i "$KEY" "$EC2" "sudo docker pull -q $IMAGE:build-0 && (sudo docker rm -f food101-app 2>/dev/null || true) && \
   sudo docker run -d --restart always --name food101-app -p 8000:8000 $IMAGE:build-0"
-for _ in $(seq 1 60); do curl -fsS --max-time 5 http://3.26.180.103:8000/health >/dev/null 2>&1 && break; sleep 3; done
+for _ in $(seq 1 60); do curl -fsS --max-time 5 http://52.64.113.117:8000/health >/dev/null 2>&1 && break; sleep 3; done
 
 say "grader-style check against the deployed app"
-python tools/eval_predict.py http://3.26.180.103:8000 eval/sample200.txt eval/images
+python tools/eval_predict.py http://52.64.113.117:8000 eval/sample200.txt eval/images
